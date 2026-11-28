@@ -1,0 +1,62 @@
+# One command starts everything:  docker compose up --build
+services:
+  mysql:
+    image: mysql:8.0
+    command: ["--event-scheduler=ON", "--log-bin-trust-function-creators=1"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: medvault
+      MYSQL_USER: medvault
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medvault}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: medvault
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medvault}
+      MYSQL_DATABASE: medvault
+      MONGO_URI: mongodb://mongo:27017/medvault
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      MEDVAULT_ENC_KEY: ${MEDVAULT_ENC_KEY:?set MEDVAULT_ENC_KEY in .env}
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      PINATA_JWT: ${PINATA_JWT:-}
+      PINATA_GATEWAY: ${PINATA_GATEWAY:-}
+      PINATA_GATEWAY_TOKEN: ${PINATA_GATEWAY_TOKEN:-}
+      SYSTEM_ADMIN_EMAIL: ${SYSTEM_ADMIN_EMAIL:-admin@medvault.local}
+      SYSTEM_ADMIN_PASSWORD: ${SYSTEM_ADMIN_PASSWORD:?set SYSTEM_ADMIN_PASSWORD in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    ports:
+      - "4000:4000"
+    volumes:
+      - storage-data:/data/storage
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  mongo-data:
+  storage-data:

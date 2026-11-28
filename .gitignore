@@ -1,0 +1,21 @@
+node_modules/
+**/node_modules/
+
+# Local configuration and secrets. Keep the safe templates in version control.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Uploaded files and local application data.
+storage-data/
+**/storage-data/
+
+# Generated output and local machine files.
+coverage/
+dist/
+*.log
+.DS_Store
+Thumbs.db
